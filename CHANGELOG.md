@@ -1,5 +1,54 @@
 # Changelog
 
+## 8.1.0 (2026-12-29)
+
+- Use Telegram TinyASR for local files, Telegram attachments and opt-in export transcription. Generated results identify the engine as `tinyasr`.
+- Bundle offline recognition for Ukrainian, English and Russian. Download and cache checksum-verified TinyASR packs for other supported languages.
+- Use TinyLID to select one language per recording when `--language auto` is used.
+
+### Install or update
+
+<!-- install:start -->
+On Linux and macOS, use Python 3.11 or later, `curl`, and `sudo`. On Windows, use x64 Python 3.13 or later for private staging, and open PowerShell as Administrator.
+
+Linux x64
+
+```bash
+(
+  installer=$(mktemp "${TMPDIR:-/tmp}/tgcli-install.XXXXXXXXXX") || exit
+  trap 'rm -f "$installer"' EXIT
+  curl -fsSL --proto '=https' --proto-redir '=https' -o "$installer" "https://raw.githubusercontent.com/podkolzzzin/tgcli/v8.1.0/tools/install.py" &&
+    sudo python3 -I "$installer" --tag v8.1.0 --rid linux-x64 --destination /usr/local/bin/tgcli
+)
+```
+
+Windows x64
+
+```powershell
+$installer = Join-Path ([IO.Path]::GetTempPath()) ("tgcli-install-" + [Guid]::NewGuid() + ".py")
+try {
+  Invoke-WebRequest -UseBasicParsing -ErrorAction Stop -Uri "https://raw.githubusercontent.com/podkolzzzin/tgcli/v8.1.0/tools/install.py" -OutFile $installer
+  py -3 -I $installer --tag v8.1.0 --rid win-x64 --destination "$env:ProgramFiles\tgcli\tgcli.exe"
+  if ($LASTEXITCODE -ne 0) { throw "tgcli installation failed" }
+} finally {
+  Remove-Item -LiteralPath $installer -ErrorAction SilentlyContinue
+}
+```
+
+macOS Intel
+
+```bash
+(
+  installer=$(mktemp "${TMPDIR:-/tmp}/tgcli-install.XXXXXXXXXX") || exit
+  trap 'rm -f "$installer"' EXIT
+  curl -fsSL --proto '=https' --proto-redir '=https' -o "$installer" "https://raw.githubusercontent.com/podkolzzzin/tgcli/v8.1.0/tools/install.py" &&
+    sudo python3 -I "$installer" --tag v8.1.0 --rid osx-x64 --destination /usr/local/bin/tgcli
+)
+```
+
+The installer checks SHA-256, version, and help output before replacing the executable. A failed update preserves the previous installation. Stop any running tgcli or MCP process before updating. On Windows, invoke `& "$env:ProgramFiles\tgcli\tgcli.exe" --version` or add its directory to `Path`. On Linux and macOS, run `tgcli --version` from your usual shell.
+<!-- install:end -->
+
 ## 8.0.0 (2026-11-20)
 
 - Synchronize online reads within the operation deadline. Explicit cache-only reads report the cache as their source.

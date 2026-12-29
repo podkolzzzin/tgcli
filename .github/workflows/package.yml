@@ -47,6 +47,9 @@ jobs:
         with:
           python-version: "3.x"
 
+      - name: Setup Rust
+        run: rustup toolchain install 1.92.0 --profile minimal
+
       - name: Verify runner architecture
         shell: bash
         env:

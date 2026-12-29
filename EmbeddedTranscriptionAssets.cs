@@ -94,15 +94,4 @@ internal sealed class EmbeddedTranscriptionAssets
         }
         finally { if (File.Exists(temporary)) File.Delete(temporary); }
     }
-
-    public byte[] ReadModel()
-    {
-        using var model = assembly.GetManifestResourceStream("TgCli.Transcription.Model")
-            ?? throw new InvalidOperationException("The Whisper model is missing from this build. Prepare transcription assets and rebuild.");
-        var bytes = new byte[checked((int)model.Length)];
-        model.ReadExactly(bytes);
-        if (!Convert.ToHexString(SHA256.HashData(bytes)).Equals("60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("The embedded Whisper model failed checksum verification.");
-        return bytes;
-    }
 }

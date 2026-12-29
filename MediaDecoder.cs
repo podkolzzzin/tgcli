@@ -53,7 +53,8 @@ internal static class MediaDecoder
             if (result.ExitCode != 0 || !File.Exists(wav))
                 throw new InvalidOperationException($"Unable to decode media audio (the file may have no audio track): {result.Error.Trim()}");
 
-            var pcmLength = ReadPcmLength(wav);
+            using var decoded = File.OpenRead(wav);
+            var pcmLength = SeekToPcm(decoded);
             if (pcmLength == 0)
                 throw new InvalidOperationException("Unable to decode media audio: the audio track is empty.");
             if (pcmLength > MaximumPcmBytes)
@@ -68,10 +69,9 @@ internal static class MediaDecoder
         }
     }
 
-    private static uint ReadPcmLength(string path)
+    internal static uint SeekToPcm(Stream file)
     {
-        using var file = File.OpenRead(path);
-        using var reader = new BinaryReader(file);
+        using var reader = new BinaryReader(file, System.Text.Encoding.UTF8, leaveOpen: true);
         if (file.Length >= 12 && reader.ReadUInt32() == Riff)
         {
             _ = reader.ReadUInt32(); // RIFF size, followed by its WAVE form type.

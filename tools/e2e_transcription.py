@@ -7,6 +7,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import wave
 
 from prepare_transcription import ROOT, DECODERS, download
 
@@ -15,7 +16,7 @@ FIXTURE_SHA256 = "aa81c2552465568567e670f3823117e633900d16bd6202346a72f3c8464c74
 
 
 def run(command, **kwargs):
-    result = subprocess.run([str(x) for x in command], text=True, capture_output=True, timeout=240, **kwargs)
+    result = subprocess.run([str(x) for x in command], encoding="utf-8", errors="replace", capture_output=True, timeout=240, **kwargs)
     if result.returncode:
         raise AssertionError(f"{command[0]} failed ({result.returncode}): {result.stderr}")
     return result
@@ -49,20 +50,31 @@ def main():
         for path in media:
             result = run([binary, "transcribe", "--input", path, "--language", "en"], cwd=deployed, env=env)
             value = json.loads(result.stdout)
-            assert value["generated"] is True and value["model"] == "whisper-base", value
+            assert value["generated"] is True and value["model"] == "tinyasr", value
             text = value["text"].lower()
             assert "country" in text and "you" in text, value
             assert value["segments"] and all(s["end"] >= s["start"] >= 0 for s in value["segments"]), value
             print(f"PASS standalone embedded transcription: {path.suffix}")
+        silence = root / "silence.wav"
+        with wave.open(str(silence), "wb") as audio:
+            audio.setparams((1, 2, 16000, 0, "NONE", "not compressed"))
+            audio.writeframes(bytes(32000))
+        no_speech = json.loads(run([binary, "transcribe", "--input", silence], cwd=deployed, env=env).stdout)
+        assert no_speech["model"] == "tinyasr" and no_speech["segments"] == [], no_speech
         # Automatic language detection and plain output use the same in-process engine.
         auto = json.loads(run([binary, "transcribe", "--input", speech], cwd=deployed, env=env).stdout)
         assert auto["language"] == "en", auto
+        ukrainian = ROOT / "tools/fixtures/ukrainian.ogg"
+        for language in ("uk", "auto"):
+            value = json.loads(run([binary, "transcribe", "--input", ukrainian, "--language", language],
+                                   cwd=deployed, env=env).stdout)
+            assert value["model"] == "tinyasr" and value["language"] == "uk" and value["segments"], value
         plain = run([binary, "transcribe", "--input", speech, "--language", "en", "--format", "plain"], cwd=deployed, env=env)
         assert "country" in plain.stdout.lower(), plain.stdout
         for path in [silent_video, root / "missing.wav"]:
             result = subprocess.run([str(binary), "transcribe", "--input", str(path)], text=True, capture_output=True, timeout=60, cwd=deployed, env=env)
             assert result.returncode != 0 and not result.stdout, result
-        print("PASS auto language, plain output, missing media and video without audio")
+        print("PASS Ukrainian, auto language, silence, plain output, missing media and video without audio")
 
 
 if __name__ == "__main__":

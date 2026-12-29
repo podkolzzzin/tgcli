@@ -29,8 +29,8 @@ internal sealed record MediaTranscript(string Model, string Language, IReadOnlyL
 
 internal sealed record TranscriptionOptions(string Language, string? Command, IReadOnlyList<string>? CommandArguments = null)
 {
-    // Whisper language codes; "auto" selects language from the media.
-    private static readonly HashSet<string> Languages = new(
+    // Preserve the accepted language codes for external transcribers.
+    private static readonly HashSet<string> ExternalLanguages = new(
         ("auto en zh de es ru ko fr ja pt tr pl ca nl ar sv it id hi fi vi he uk el ms cs ro da hu ta no th ur hr bg lt la mi ml cy sk te fa lv bn sr az sl kn et mk br eu is hy ne mn bs kk sq sw gl mr pa si km sn yo so af oc ka be tg sd gu am yi lo uz fo ht ps tk nn mt sa lb my bo tl mg as tt haw ln ha ba jw su yue").Split(' '),
         StringComparer.Ordinal);
 
@@ -42,8 +42,9 @@ internal sealed record TranscriptionOptions(string Language, string? Command, IR
             throw new ArgumentException("External arguments require --transcribe-command.");
         if (!transcribe && string.IsNullOrWhiteSpace(command)) return null;
         var normalized = language.Trim().ToLowerInvariant();
-        if (!Languages.Contains(normalized))
-            throw new ArgumentException($"Unsupported transcription language '{language}'. Use auto or a Whisper language code such as uk or en.");
+        if (normalized != "auto" && !(string.IsNullOrWhiteSpace(command)
+            ? TinyAsrModels.SupportsLanguage(normalized) : ExternalLanguages.Contains(normalized)))
+            throw new ArgumentException($"Unsupported transcription language '{language}'. Use auto or a supported language code such as uk or en.");
         return new(normalized, string.IsNullOrWhiteSpace(command) ? null : command, commandArguments?.ToArray());
     }
 }

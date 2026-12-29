@@ -37,26 +37,6 @@ class PreparationTests(unittest.TestCase):
             self.assertEqual((root / "output/licenses/LICENSE").read_bytes(), b"license")
             self.assertFalse((root / "outside").exists())
 
-    def test_missing_runtime_refuses_to_make_incomplete_bundle(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            with self.assertRaisesRegex(FileNotFoundError, "Restore whisper.net.runtime"):
-                assets.copy_runtime(temporary, Path(temporary) / "output", "linux-x64")
-
-    def test_runtime_layout_maps_macos_and_preserves_noavx_on_linux(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            for package, variant, platform in [
-                ("whisper.net.runtime", "", "macos-x64"),
-                ("whisper.net.runtime", "", "linux-x64"),
-                ("whisper.net.runtime.noavx", "noavx", "linux-x64")]:
-                source = root / package / "1.9.1/build" / platform
-                source.mkdir(parents=True)
-                (source / "libwhisper.so").write_bytes(b"native")
-            assets.copy_runtime(root, root / "output", "linux-x64")
-            self.assertEqual((root / "output/runtimes/noavx/linux-x64/libwhisper.so").read_bytes(), b"native")
-            assets.copy_runtime(root, root / "mac-output", "osx-x64")
-            self.assertEqual((root / "mac-output/runtimes/macos-x64/libwhisper.so").read_bytes(), b"native")
-
 
 if __name__ == "__main__":
     unittest.main()

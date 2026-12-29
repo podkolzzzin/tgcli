@@ -6,7 +6,7 @@ Update the project version and add the corresponding top entry in `CHANGELOG.md`
 
 Create and push a `vX.Y.Z` tag for the reviewed commit. The release workflow waits for all three package jobs, checks the project version and install links against the tag, and generates `SHA256SUMS` and the release body from the tagged checkout. The final job attaches the three tested binaries and the manifest to one draft, downloads those assets, verifies the bytes and persisted release notes, and then publishes the draft. A failed verification leaves the draft unpublished. Inspect all three hosted job results for the tag and verify the published install as part of release acceptance.
 
-## Package size and startup
+## Historical package size and startup through 8.0.0
 
 The 7.0.1 baseline on Linux x64 measured the installed 361,105,352-byte binary with `--version`. A new native extraction directory took 0.461 seconds with peak RSS of 53,660 KiB. Three runs reusing that directory took 0.175–0.321 seconds and 26,216–26,584 KiB of peak RSS. This was a local startup probe without Telegram or inference.
 

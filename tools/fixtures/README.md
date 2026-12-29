@@ -1,0 +1,1 @@
+`ukrainian.ogg` is the CIA World Factbook's public-domain [spoken Ukrainian sample](https://commons.wikimedia.org/wiki/File:Spoken_sample_of_Ukrainian,_from_the_CIA_World_Factbook.ogg), retrieved from Wikimedia Commons for transcription tests.

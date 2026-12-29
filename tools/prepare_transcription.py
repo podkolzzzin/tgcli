@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import os
+import subprocess
 from pathlib import Path
 import shutil
 import tempfile
@@ -11,9 +12,9 @@ import urllib.request
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-MODEL_REVISION = "5359861c739e955e79d9a303bcbc70fb988958b1"
-MODEL_URL = f"https://huggingface.co/ggerganov/whisper.cpp/resolve/{MODEL_REVISION}/ggml-base.bin"
-MODEL_SHA256 = "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe"
+NOTICES = ROOT / "third_party" / "transcription"
+BUNDLED_MODELS = ("en-ru-uk.tzf.gz", "tinylid.bin.gz", "silero_vad.onnx.gz")
+LIBRARIES = {"linux-x64": "libtinyasr.so", "osx-x64": "libtinyasr.dylib", "win-x64": "tinyasr.dll"}
 DECODERS = {
     "linux-x64": (
         "https://files.pythonhosted.org/packages/a0/2d/43c8522a2038e9d0e7dbdf3a61195ecc31ca576fb1527a528c877e87d973/imageio_ffmpeg-0.6.0-py3-none-manylinux2014_x86_64.whl",
@@ -66,32 +67,29 @@ def extract_decoder(wheel, destination, windows):
                 license_path.write_bytes(archive.read(entry))
 
 
-def copy_runtime(nuget_root, destination, rid):
-    native_rid = "macos-x64" if rid == "osx-x64" else rid
-    packages = [("whisper.net.runtime", "")]
-    if not rid.startswith("osx"):
-        packages.append(("whisper.net.runtime.noavx", "noavx"))
-    for package, variant in packages:
-        package_root = Path(nuget_root) / package / "1.9.1"
-        # Whisper.net 1.9.1 packages keep files under build/<rid>; their MSBuild
-        # targets normally copy these into runtimes. We embed them ourselves.
-        source = package_root / "build" / native_rid
-        if not source.is_dir():
-            raise FileNotFoundError(f"Restore {package} 1.9.1 first; no runtime for {native_rid} in {package_root}")
-        if (source / "native").is_dir():
-            source /= "native"
-        target = Path(destination) / "runtimes"
-        if variant:
-            target /= variant
-        target /= native_rid
-        shutil.copytree(source, target, dirs_exist_ok=True)
-        if not any("whisper" in p.name.lower() for p in target.rglob("*")):
-            raise ValueError(f"No native Whisper library in {source}")
+def build_runtime(downloads, destination, rid):
+    upstream = json.loads((NOTICES / "tinyasr-source.json").read_text(encoding="utf-8"))
+    source = downloads / f"tinyasr-{upstream['revision']}"
+    for name, checksum in upstream["files"].items():
+        url = f"https://raw.githubusercontent.com/dkaraush/tinyasr/{upstream['revision']}/{name}"
+        download(url, source / name, checksum)
+    subprocess.run(
+        ["cargo", "+1.92.0", "rustc", "--offline", "--release", "--features", "c-api",
+         "--crate-type", "cdylib", "--manifest-path", str(source / "Cargo.toml"),
+         "--target-dir", str(source / "target")],
+        check=True,
+    )
+    library = LIBRARIES[rid]
+    shutil.copyfile(source / "target" / "release" / library, destination / library)
 
 
-def prepare(rid, assets_root, nuget_root):
-    assets_root = Path(assets_root)
-    download(MODEL_URL, assets_root / "model.bin", MODEL_SHA256)
+def prepare(rid, assets_root):
+    assets_root = Path(assets_root).resolve()
+    downloads = assets_root / "downloads"
+    models = json.loads((NOTICES / "tinyasr-models.json").read_text(encoding="utf-8"))
+    for name in BUNDLED_MODELS:
+        url = f"https://huggingface.co/TelegramMessenger/TinyASR/resolve/{models['revision']}/models/{name}"
+        download(url, downloads / name, models["files"][name]["sha256"])
     url, checksum = DECODERS[rid]
     wheel = assets_root / "downloads" / f"ffmpeg-{rid}.whl"
     download(url, wheel, checksum)
@@ -100,8 +98,10 @@ def prepare(rid, assets_root, nuget_root):
     staging = Path(tempfile.mkdtemp(dir=assets_root, prefix=rid + "-"))
     try:
         extract_decoder(wheel, staging, rid.startswith("win"))
-        copy_runtime(nuget_root, staging, rid)
-        for source in (ROOT / "third_party" / "transcription").glob("*"):
+        build_runtime(downloads, staging, rid)
+        for name in BUNDLED_MODELS:
+            shutil.copyfile(downloads / name, staging / name)
+        for source in (*NOTICES.glob("*.txt"), NOTICES / "NOTICE.md"):
             target = staging / "licenses" / source.name
             target.parent.mkdir(exist_ok=True)
             shutil.copyfile(source, target)
@@ -122,9 +122,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rid", required=True, choices=DECODERS)
     parser.add_argument("--assets-root", type=Path, default=ROOT / ".transcription")
-    parser.add_argument("--nuget-root", type=Path, default=Path(os.environ.get("NUGET_PACKAGES", Path.home() / ".nuget/packages")))
     args = parser.parse_args()
-    prepare(args.rid, args.assets_root, args.nuget_root)
+    prepare(args.rid, args.assets_root)
 
 
 if __name__ == "__main__":

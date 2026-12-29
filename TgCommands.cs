@@ -9,7 +9,7 @@ namespace TgCli;
 public sealed class TgCommands
 {
     /// <summary>
-    /// Transcribe a local audio or video file using the embedded multilingual Whisper model.
+    /// Transcribe a local audio or video file using Telegram TinyASR.
     /// </summary>
     /// <param name="input">Local audio/video path (WAV, OGG, MP3, M4A, MP4 and other FFmpeg formats).</param>
     /// <param name="language">Speech language code, for example uk or en; auto detects the language.</param>

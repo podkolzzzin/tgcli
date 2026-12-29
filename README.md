@@ -4,7 +4,7 @@ Small command-line tool for reading Telegram chats with TDLib.
 
 ## MCP
 
-Version 8.0.0 updates the CLI and MCP read contracts, export snapshots, and release installation. See the [v8 migration guide](docs/v8-migration.md) before updating scripts or existing exports.
+Version 8.1.0 uses Telegram TinyASR for local transcription. See the [v8 migration guide](docs/v8-migration.md) before updating scripts or existing exports.
 
 ```bash
 tgcli mcp
@@ -33,8 +33,8 @@ Linux x64
 (
   installer=$(mktemp "${TMPDIR:-/tmp}/tgcli-install.XXXXXXXXXX") || exit
   trap 'rm -f "$installer"' EXIT
-  curl -fsSL --proto '=https' --proto-redir '=https' -o "$installer" "https://raw.githubusercontent.com/podkolzzzin/tgcli/v8.0.0/tools/install.py" &&
-    sudo python3 -I "$installer" --tag v8.0.0 --rid linux-x64 --destination /usr/local/bin/tgcli
+  curl -fsSL --proto '=https' --proto-redir '=https' -o "$installer" "https://raw.githubusercontent.com/podkolzzzin/tgcli/v8.1.0/tools/install.py" &&
+    sudo python3 -I "$installer" --tag v8.1.0 --rid linux-x64 --destination /usr/local/bin/tgcli
 )
 ```
 
@@ -43,8 +43,8 @@ Windows x64
 ```powershell
 $installer = Join-Path ([IO.Path]::GetTempPath()) ("tgcli-install-" + [Guid]::NewGuid() + ".py")
 try {
-  Invoke-WebRequest -UseBasicParsing -ErrorAction Stop -Uri "https://raw.githubusercontent.com/podkolzzzin/tgcli/v8.0.0/tools/install.py" -OutFile $installer
-  py -3 -I $installer --tag v8.0.0 --rid win-x64 --destination "$env:ProgramFiles\tgcli\tgcli.exe"
+  Invoke-WebRequest -UseBasicParsing -ErrorAction Stop -Uri "https://raw.githubusercontent.com/podkolzzzin/tgcli/v8.1.0/tools/install.py" -OutFile $installer
+  py -3 -I $installer --tag v8.1.0 --rid win-x64 --destination "$env:ProgramFiles\tgcli\tgcli.exe"
   if ($LASTEXITCODE -ne 0) { throw "tgcli installation failed" }
 } finally {
   Remove-Item -LiteralPath $installer -ErrorAction SilentlyContinue
@@ -57,8 +57,8 @@ macOS Intel
 (
   installer=$(mktemp "${TMPDIR:-/tmp}/tgcli-install.XXXXXXXXXX") || exit
   trap 'rm -f "$installer"' EXIT
-  curl -fsSL --proto '=https' --proto-redir '=https' -o "$installer" "https://raw.githubusercontent.com/podkolzzzin/tgcli/v8.0.0/tools/install.py" &&
-    sudo python3 -I "$installer" --tag v8.0.0 --rid osx-x64 --destination /usr/local/bin/tgcli
+  curl -fsSL --proto '=https' --proto-redir '=https' -o "$installer" "https://raw.githubusercontent.com/podkolzzzin/tgcli/v8.1.0/tools/install.py" &&
+    sudo python3 -I "$installer" --tag v8.1.0 --rid osx-x64 --destination /usr/local/bin/tgcli
 )
 ```
 
@@ -231,7 +231,9 @@ tgcli chat export --chat-id <id> --format jsonl --output history.jsonl --transcr
 tgcli chat export --chat-id <id> --format md --output history.md --transcribe --transcribe-language uk
 ```
 
-Transcription is opt-in and runs on the CPU in the tgcli process through Whisper.net. The release bundles the multilingual Whisper base weights (148 MB), native CPU runtime and FFmpeg decoder. The embedded engine runs with the bundled assets, including on a machine with no separate decoder, `setsid` utility or speech service. .NET extracts the bundled decoder/native libraries into the user's local tgcli transcription cache on first use and verifies checksums; model weights are loaded from the binary into memory. FFmpeg runs only to decode media, while model inference runs inside tgcli. Audio without speech may produce an empty transcript; a video without an audio track is an error. Recognition quality depends on the recording and the base model; generated transcripts are labeled accordingly.
+Transcription is opt-in and runs locally on the CPU with [Telegram TinyASR](https://huggingface.co/TelegramMessenger/TinyASR). The release includes FFmpeg, TinyLID for automatic language selection, and the English, Russian and Ukrainian recognition pack. Other supported languages download a checksum-verified pack from Hugging Face on first use and reuse it offline. Audio and transcripts stay on the machine. Use `--language uk` or another supported code to select the language explicitly. Automatic detection chooses one language per recording from speech near the beginning.
+
+Generated results report `model: tinyasr` and include timed segments. Audio without speech may produce an empty transcript. A video without an audio track is an error.
 
 On Linux, tgcli supervises an optional external transcriber in a process group so cancellation reaches children that stay in the group even after the launcher exits. On macOS and Windows, the executable must wait for its children before exiting. If an exited launcher leaves its output pipes open, tgcli reports an error. A detached child can outlive the command.
 
@@ -243,6 +245,6 @@ Use .NET 10 and Python 3.11 or later with build-time internet access. Run from t
 python3 tools/build_release.py --rid linux-x64
 ```
 
-Use `osx-x64` on Intel macOS or `py -3 tools/build_release.py --rid win-x64` on Windows x64. The script restores NuGet packages, prepares the pinned transcription assets, and publishes the same self-contained single file used by CI. Find the executable at `artifacts/<rid>/tgcli` or `artifacts/win-x64/tgcli.exe`.
+Use `osx-x64` on Intel macOS or `py -3 tools/build_release.py --rid win-x64` on Windows x64. Build on the matching x64 platform with .NET 10, Python 3.11 or later, and Rust 1.92.0 installed through rustup. The script restores NuGet packages, builds the pinned TinyASR runtime, prepares the transcription assets, and publishes the same self-contained single file used by CI. Find the executable at `artifacts/<rid>/tgcli` or `artifacts/win-x64/tgcli.exe`.
 
 Normal development builds can omit these assets. Publishing requires the embedded model and native libraries. See the [third-party notices](third_party/transcription/NOTICE.md) for component licenses and sources.
