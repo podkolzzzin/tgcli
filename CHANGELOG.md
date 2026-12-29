@@ -1,6 +1,6 @@
 # Changelog
 
-## 8.1.0 (2026-12-29)
+## 8.1.1 (2026-12-29)
 
 - Use Telegram TinyASR for local files, Telegram attachments and opt-in export transcription. Generated results identify the engine as `tinyasr`.
 - Bundle offline recognition for Ukrainian, English and Russian. Download and cache checksum-verified TinyASR packs for other supported languages.
@@ -17,8 +17,8 @@ Linux x64
 (
   installer=$(mktemp "${TMPDIR:-/tmp}/tgcli-install.XXXXXXXXXX") || exit
   trap 'rm -f "$installer"' EXIT
-  curl -fsSL --proto '=https' --proto-redir '=https' -o "$installer" "https://raw.githubusercontent.com/podkolzzzin/tgcli/v8.1.0/tools/install.py" &&
-    sudo python3 -I "$installer" --tag v8.1.0 --rid linux-x64 --destination /usr/local/bin/tgcli
+  curl -fsSL --proto '=https' --proto-redir '=https' -o "$installer" "https://raw.githubusercontent.com/podkolzzzin/tgcli/v8.1.1/tools/install.py" &&
+    sudo python3 -I "$installer" --tag v8.1.1 --rid linux-x64 --destination /usr/local/bin/tgcli
 )
 ```
 
@@ -27,8 +27,8 @@ Windows x64
 ```powershell
 $installer = Join-Path ([IO.Path]::GetTempPath()) ("tgcli-install-" + [Guid]::NewGuid() + ".py")
 try {
-  Invoke-WebRequest -UseBasicParsing -ErrorAction Stop -Uri "https://raw.githubusercontent.com/podkolzzzin/tgcli/v8.1.0/tools/install.py" -OutFile $installer
-  py -3 -I $installer --tag v8.1.0 --rid win-x64 --destination "$env:ProgramFiles\tgcli\tgcli.exe"
+  Invoke-WebRequest -UseBasicParsing -ErrorAction Stop -Uri "https://raw.githubusercontent.com/podkolzzzin/tgcli/v8.1.1/tools/install.py" -OutFile $installer
+  py -3 -I $installer --tag v8.1.1 --rid win-x64 --destination "$env:ProgramFiles\tgcli\tgcli.exe"
   if ($LASTEXITCODE -ne 0) { throw "tgcli installation failed" }
 } finally {
   Remove-Item -LiteralPath $installer -ErrorAction SilentlyContinue
@@ -41,8 +41,8 @@ macOS Intel
 (
   installer=$(mktemp "${TMPDIR:-/tmp}/tgcli-install.XXXXXXXXXX") || exit
   trap 'rm -f "$installer"' EXIT
-  curl -fsSL --proto '=https' --proto-redir '=https' -o "$installer" "https://raw.githubusercontent.com/podkolzzzin/tgcli/v8.1.0/tools/install.py" &&
-    sudo python3 -I "$installer" --tag v8.1.0 --rid osx-x64 --destination /usr/local/bin/tgcli
+  curl -fsSL --proto '=https' --proto-redir '=https' -o "$installer" "https://raw.githubusercontent.com/podkolzzzin/tgcli/v8.1.1/tools/install.py" &&
+    sudo python3 -I "$installer" --tag v8.1.1 --rid osx-x64 --destination /usr/local/bin/tgcli
 )
 ```
 
